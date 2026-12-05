@@ -65,6 +65,12 @@ Magpie exists to make on-screen text actionable where it is: select to translate
   <img src="docs/images/settings_search.png" width="49%" alt="Main window · search settings" />
 </p>
 
+---
+
+![Magpie in action: capture a region and recognize the text in it](docs/images/ocr.gif)
+![Magpie in action: select text](docs/images/selection.gif)
+![Magpie in action: save content to Obsidian](docs/images/save-obsidian.gif)
+
 ## Features
 
 <!-- This section lists CAPABILITIES only: what the product can do, one line each

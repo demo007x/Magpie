@@ -67,6 +67,11 @@
   <img src="docs/images/settings_search.png" width="49%" alt="主窗口 · 搜索设置" />
 </p>
 
+---
+
+![拾趣核心体验：截图并识别图中内容](docs/images/ocr.gif)
+![拾趣核心体验：划选文字](docs/images/selection.gif)
+![拾趣核心体验：保存内容到 Obsidian](docs/images/save-obsidian.gif)
 
 ## 功能
 
