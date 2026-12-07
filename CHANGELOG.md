@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 <!-- 本文件仅在发版时依据 docs/release/release-vX.Y.Z.md 的已勾选条目生成版本节，开发阶段勿改 -->
 
+## [0.2.2] - 2026-12-07
+
+### Fixed
+
+- The app now works on macOS 13.3 and earlier (including Intel Macs): the floating bar and OCR result window never appeared there because a regex in the page scripts used syntax that older WebViews cannot parse, taking down the whole interface even though permissions were granted and capture itself ran fine. Extracted verification codes and phone numbers behave exactly as before on current macOS.
+- The floating bar and OCR window no longer occasionally fail to appear on Windows: after a while (more likely in long sessions) the capsule could exist without ever becoming visible — logs showed the whole chain working, yet nothing rendered on screen. The show path now explicitly re-asserts the topmost layer, so the capsule and result window always land on top (community fix, PR #36).
+
 ## [0.2.1] - 2026-11-27
 
 ### Added
