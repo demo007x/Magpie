@@ -195,6 +195,7 @@ Issues and PRs are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) (written in S
 
 ## Friends
 
+- [NextCap](https://github.com/demo007x/nextcap) — a macOS menu bar companion for captures: screenshots, scrolling capture and GIF recording, right from the menu bar
 - [造梦橱窗](https://idea.v5pc.com/)
 
 ## Star History

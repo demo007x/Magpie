@@ -190,6 +190,11 @@ TS (WebView × N)                        Rust 核心进程
 欢迎 Issue 与 PR！贡献流程、本地验证标准与工程约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 
+## 朋友的工具
+
+- [NextCap](https://github.com/demo007x/nextcap) — macOS 菜单栏截图工具：截图、滚动截图与 GIF 录制，菜单栏即点即用
+- [造梦橱窗](https://idea.v5pc.com/)
+
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/chart?repos=demo007x/magpie&type=date&legend=top-left)](https://www.star-history.com/?repos=demo007x%2Fmagpie&type=date&legend=bottom-right)
