@@ -1,6 +1,13 @@
 // 选中文本上下文检测与提取：URL / 邮箱 / 验证码 / 电话号码。
 // 提取支持"嵌入在句子中"的情形（取首个匹配）；URL 自动剥尾部标点（含括号平衡）。
 //
+// ⚠️ 正则语法基线：WKWebView 按 macOS 13 早期的 Safari 16.2 内核算——lookbehind
+// （(?<＝ / (?<!）与重复命名捕获组是 Safari 16.4+ 特性，旧内核上**整个 JS chunk
+// 解析失败**，主窗口与浮动条一并瘫痪（2026-12 v0.2.1 用户反馈实证：表现为划词、
+// 识图"全部无效"，实际是 UI 层正则 SyntaxError）。本文件正则一律不用 lookbehind：
+// 「左侧不是 X」改用捕获组 (^|[^\d]) / (^|[^a-z]) 吃掉边界字符，取值取后一组、
+// 真实起点 = m.index + m[1].length。
+//
 // 识别原则（强一致性）：只识别符合各自规范的形态，不规范的宁可不识别——
 // URL 以「带 scheme（http/https）」为规范形态；无协议裸域名（vue.js / a.id）与
 // 代码属性访问结构上不可区分，一律不识别（产品决策 2026-09）。
@@ -15,8 +22,8 @@ const EMAIL_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
 const EMAIL_ALL_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
 // 显式协议：https?:// 后接非空白（排除常见引号/括号/全角标点）
 const SCHEME_URL_RE = /https?:\/\/[^\s"'<>（）【】「」『』，。；：！？、]+/gi;
-// 独立 4-8 位数字（验证码候选）
-const CODE_RE = /(?<!\d)\d{4,8}(?!\d)/g;
+// 独立 4-8 位数字（验证码候选）：组2 是取值，真实起点 = m.index + m[1].length
+const CODE_RE = /(^|[^\d])(\d{4,8})(?!\d)/g;
 const YEAR_RE = /^(?:19|20)\d{2}$/; // 年份不是验证码
 
 // ---- 验证码语境三分规则（2026-10-24 用户定稿）----
@@ -24,14 +31,18 @@ const YEAR_RE = /^(?:19|20)\d{2}$/; // 年份不是验证码
 // 是 pid/端口/金额/编号。识别三分：① 选区就是数字本身（精准选中，意图明确）；
 // ② 选区极短（≤16 字符，如「【美团】582914」，无标记也是刻意选择）；
 // ③ 更长文本必须有语境关键词，且数字距关键词 ≤32 字符。
+// code/otp 分支的 (^|[^a-z]) 即 (?<![a-z]) 的无 lookbehind 写法，仅这两支有组1
 const CODE_KEYWORD_RE =
-  /验证码|校验码|驗證碼|动态码|动态密码|口令|(?<![a-z])code(?![a-z])|(?<![a-z])otp(?![a-z])|passcode|one[\s-]?time/gi;
+  /验证码|校验码|驗證碼|动态码|动态密码|口令|(^|[^a-z])(?:code|otp)(?![a-z])|passcode|one[\s-]?time/gi;
 const CODE_STANDALONE_RE = /^\d{4,8}$/;
 const CODE_SHORT_MAX = 16;
 const CODE_PROXIMITY = 32;
 
 function codeKeywordPositions(t: string): number[] {
-  return [...t.matchAll(CODE_KEYWORD_RE)].map((m) => m.index ?? 0);
+  // 关键词起点：code/otp 支吃掉一个前置字符（或 ^ 空匹配），按组1长度回退
+  return [...t.matchAll(CODE_KEYWORD_RE)].map(
+    (m) => (m.index ?? 0) + (m[1]?.length ?? 0),
+  );
 }
 
 /** 句子跨度（。！？!?\n 分隔）：关键词与数字须同句——「验证码 1111 已发送。工单号
@@ -57,12 +68,13 @@ function codeAccepted(t: string, pos: number, kws: number[], spans: Array<[numbe
       spans.some(([a, b]) => q >= a && q < b && pos >= a && pos < b), // 且同句
   );
 }
-/** 中国手机号 / 400 热线 / 座机（可选 +86/86 国际前缀，可选分机 -1234）。单值提取 */
+/** 中国手机号 / 400 热线 / 座机（可选 +86/86 国际前缀，可选分机 -1234）。单值提取。
+ *  组2 是号码本体（组1 是 (?<!\d) 的无 lookbehind 替身） */
 const TEL_CN_RE =
-  /(?<!\d)(?:\+?86)?(?:1[3-9]\d{9}|400-?\d{3}-?\d{4}|0\d{2,3}-?\d{7,8})(?:-\d{1,6})?(?!\d)/;
+  /(^|[^\d])((?:\+?86)?(?:1[3-9]\d{9}|400-?\d{3}-?\d{4}|0\d{2,3}-?\d{7,8})(?:-\d{1,6})?(?!\d))/;
 /** 同上（全局）：多值提取 */
 const TEL_CN_ALL_RE =
-  /(?<!\d)(?:\+?86)?(?:1[3-9]\d{9}|400-?\d{3}-?\d{4}|0\d{2,3}-?\d{7,8})(?:-\d{1,6})?(?!\d)/g;
+  /(^|[^\d])((?:\+?86)?(?:1[3-9]\d{9}|400-?\d{3}-?\d{4}|0\d{2,3}-?\d{7,8})(?:-\d{1,6})?(?!\d))/g;
 
 // 日期/时间/编号类数字片段：其覆盖区间内的数字不产出验证码候选
 // （"10月31日 10:00-19:00 北京#001" 的编号与日期时间碎片曾漏进验证码，2026-10-23）
@@ -162,8 +174,9 @@ export function extractCode(raw: string): string | null {
   const shortCtx = t.length <= CODE_SHORT_MAX || CODE_STANDALONE_RE.test(t);
   if (!shortCtx && kws.length === 0) return null; // 长文本且无语境：整段放弃
   for (const m of t.matchAll(CODE_RE)) {
-    if (YEAR_RE.test(m[0])) continue;
-    if (codeAccepted(t, m.index ?? 0, kws, spans)) return m[0];
+    const pos = (m.index ?? 0) + m[1].length;
+    if (YEAR_RE.test(m[2])) continue;
+    if (codeAccepted(t, pos, kws, spans)) return m[2];
   }
   return null;
 }
@@ -179,8 +192,11 @@ export function extractCodes(raw: string): string[] {
   return cap(
     dedupe(
       [...t.matchAll(CODE_RE)]
-        .filter((m) => !YEAR_RE.test(m[0]) && codeAccepted(t, m.index ?? 0, kws, spans))
-        .map((m) => m[0]),
+        .filter((m) => {
+          const pos = (m.index ?? 0) + m[1].length;
+          return !YEAR_RE.test(m[2]) && codeAccepted(t, pos, kws, spans);
+        })
+        .map((m) => m[2]),
     ),
   );
 }
@@ -189,14 +205,14 @@ export function extractCodes(raw: string): string[] {
 export function extractTel(raw: string): string | null {
   const t = raw.trim();
   if (!t || t.length > 200) return null;
-  return t.match(TEL_CN_RE)?.[0] ?? null;
+  return t.match(TEL_CN_RE)?.[2] ?? null;
 }
 
 /** 提取全部电话号码（去重保序，上限 20） */
 export function extractTels(raw: string): string[] {
   const t = raw.trim();
   if (!t || t.length > 200) return [];
-  return cap(dedupe(t.match(TEL_CN_RE) ?? []));
+  return cap(dedupe([...t.matchAll(TEL_CN_ALL_RE)].map((m) => m[2])));
 }
 
 // ---------- 本机路径（Windows 形态，0.1.24） ----------
@@ -322,8 +338,9 @@ export function extractAll(raw: string): Extracted {
 
   const tels: string[] = [];
   for (const m of t.matchAll(TEL_CN_ALL_RE)) {
-    tels.push(m[0]);
-    protectedRanges.push([m.index ?? 0, (m.index ?? 0) + m[0].length]);
+    tels.push(m[2]);
+    const s = (m.index ?? 0) + m[1].length; // 号码真实起点（组1 吃掉了边界字符）
+    protectedRanges.push([s, s + m[2].length]);
   }
 
   // 日期/时间/编号片段同样入保护区间：其内部数字是语义碎片，不是验证码
@@ -344,13 +361,13 @@ export function extractAll(raw: string): Extracted {
   const codeKws = codeKeywordPositions(t);
   const codeSpans = codeSentenceSpans(t);
   for (const m of t.matchAll(CODE_RE)) {
-    const s = m.index ?? 0;
-    const e = s + m[0].length;
+    const s = (m.index ?? 0) + m[1].length; // 数字真实起点
+    const e = s + m[2].length;
     // 与电话/邮箱/URL 区间重叠 → 是其组成部分（区号/本地段等），不是验证码
     if (protectedRanges.some(([ps, pe]) => s < pe && e > ps)) continue;
-    if (YEAR_RE.test(m[0])) continue;
+    if (YEAR_RE.test(m[2])) continue;
     if (!codeAccepted(t, s, codeKws, codeSpans)) continue;
-    codes.push(m[0]);
+    codes.push(m[2]);
   }
 
   return {

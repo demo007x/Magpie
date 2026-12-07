@@ -34,6 +34,35 @@ pub(crate) fn show_without_activation(win: &WebviewWindow) -> Result<(), String>
     }
     #[cfg(not(target_os = "macos"))]
     win.show().map_err(|e| e.to_string())?;
+    // Windows：tao 的 show() 只做 ShowWindow(SW_SHOW)，对透明 + 不激活
+    // (WS_EX_NOACTIVATE) 的 WebView2 窗口，仅切 WS_VISIBLE 位不足以让 DWM
+    // 重新提交合成表面——表现是窗口 IsWindowVisible=true、位置/置顶标志都在、
+    // PrintWindow 抓得到内容，但屏幕上完全看不见（偶发，取决于合成时序）。
+    // 显式 SetWindowPos(HWND_TOPMOST, SWP_SHOWWINDOW) 强制走一次 DWM 合成：
+    //   - HWND_TOPMOST：确保真的置顶（tao 对 ALWAYS_ON_TOP 无变化时不会重设）
+    //   - SWP_SHOWWINDOW：触发显示合成（关键，补上 tao show 缺的那一步）
+    //   - SWP_NOACTIVATE：保住不抢焦点，目标应用选区高亮不丢
+    //   - SWP_NOMOVE|SWP_NOSIZE：位置尺寸已由调用方 set_position/set_size 定好
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW,
+        };
+        if let Ok(hwnd) = win.hwnd() {
+            unsafe {
+                let _ = SetWindowPos(
+                    HWND(hwnd.0),
+                    Some(HWND_TOPMOST),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
+                );
+            }
+        }
+    }
     Ok(())
 }
 
