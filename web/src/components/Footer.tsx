@@ -31,6 +31,9 @@ export function Footer() {
           <a href={`${root}dict/`} className="transition-colors hover:text-ink">
             {d.footer.dict}
           </a>
+          <a href={`${root}sponsor/`} className="transition-colors hover:text-ink">
+            {d.footer.sponsor}
+          </a>
           <a href={page === "home" ? "#download" : `${root}#download`} className="transition-colors hover:text-ink">
             {d.footer.download}
           </a>

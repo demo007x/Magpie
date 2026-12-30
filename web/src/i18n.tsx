@@ -265,6 +265,7 @@ const zh = {
     topic: "划词翻译",
     anki: "Anki 教程",
     dict: "词典教程",
+    sponsor: "打赏",
     copyright: "拾趣 Magpie",
   },
 };
@@ -533,6 +534,7 @@ const en: Dict = {
     topic: "Select & Translate guide",
     anki: "Anki tutorial",
     dict: "Dictionary guide",
+    sponsor: "Donate",
     copyright: "Magpie",
   },
 };
@@ -540,8 +542,8 @@ const en: Dict = {
 /** 两份语言字典：页面文案与 FAQ 数据的权威来源（预渲染的 JSON-LD 也从这里取） */
 export const DICTS: Record<Locale, Dict> = { zh, en };
 
-/** 站点页面：首页、功能专题页（/translate/）、Anki 教程页（/anki/）与词典教程页（/dict/），各自有 zh / en 两个语言变体 */
-export type PageKey = "home" | "translate" | "anki" | "dict";
+/** 站点页面：首页、功能专题页（/translate/）、Anki 教程页（/anki/）、词典教程页（/dict/）与打赏页（/sponsor/），各自有 zh / en 两个语言变体 */
+export type PageKey = "home" | "translate" | "anki" | "dict" | "sponsor";
 
 export interface PageMeta {
   lang: string;
@@ -635,6 +637,24 @@ export const META: Record<PageKey, Record<Locale, PageMeta>> = {
         "The Magpie offline dictionary guide: an 84k-entry English-Chinese offline dictionary, two paths to set it up (install Aictionary for automatic integration, or download the SQLite library manually); select an English word and read definitions in milliseconds — usage, bilingual examples, phonetics and etymology. Fully offline, no model quota.",
       keywords:
         "offline dictionary,English-Chinese dictionary,select to look up,offline dictionary app,dictionary software,instant definitions",
+      ogLocale: "en_US",
+    },
+  },
+  sponsor: {
+    zh: {
+      lang: "zh-CN",
+      title: "打赏支持 - 拾趣 Magpie",
+      description:
+        "如果拾趣对你的阅读、翻译与笔记流程有帮助，可以通过微信或支付宝扫码打赏，支持项目的持续开发。拾趣永久免费，打赏自愿，不与任何功能绑定。",
+      keywords: "打赏,赞助,捐赠,支持开源,支持开发者,拾趣,Magpie",
+      ogLocale: "zh_CN",
+    },
+    en: {
+      lang: "en",
+      title: "Donate - Magpie",
+      description:
+        "If Magpie helps your reading, translation and note-taking, you can donate via WeChat Pay or Alipay to support its development. Magpie is free forever — donations are optional and tied to no features.",
+      keywords: "donate,sponsor,support open source,WeChat Pay,Alipay,Magpie",
       ogLocale: "en_US",
     },
   },

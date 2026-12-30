@@ -1,10 +1,11 @@
 // 构建期预渲染：vite build 之后运行，把 React 树渲染成含完整正文的静态 HTML。
-// 八份产物——首页与三个专题页（划词翻译 / Anki / 词典）各两语言：
+// 十份产物——首页与四个子页（划词翻译 / Anki / 词典 / 打赏）各两语言：
 //   dist/index.html（/）            dist/en/index.html（/en/）
 //   dist/translate/index.html（/translate/）
 //   dist/en/translate/index.html（/en/translate/）
 //   dist/anki/index.html（/anki/）  dist/en/anki/index.html（/en/anki/）
 //   dist/dict/index.html（/dict/）  dist/en/dict/index.html（/en/dict/）
+//   dist/sponsor/index.html（/sponsor/）  dist/en/sponsor/index.html（/en/sponsor/）
 // 爬虫、禁 JS 访问与社交卡片直接读到全文；客户端再水合接管交互。
 // 每页的 <head>（lang/title/description/keywords/og/canonical）由
 // META[page][locale] 覆写；另注入 JSON-LD 结构化数据（SEO）。
@@ -29,6 +30,7 @@ try {
     translate: readFileSync("dist/translate.html", "utf8"),
     anki: readFileSync("dist/anki.html", "utf8"),
     dict: readFileSync("dist/dict.html", "utf8"),
+    sponsor: readFileSync("dist/sponsor.html", "utf8"),
   };
 
   const pages = [
@@ -70,6 +72,18 @@ try {
       url: "https://fm126.top/en/dict/",
       file: "dist/en/dict/index.html",
     },
+    {
+      locale: "zh",
+      page: "sponsor",
+      url: "https://fm126.top/sponsor/",
+      file: "dist/sponsor/index.html",
+    },
+    {
+      locale: "en",
+      page: "sponsor",
+      url: "https://fm126.top/en/sponsor/",
+      file: "dist/en/sponsor/index.html",
+    },
   ];
 
   // JSON-LD 结构化数据（SEO）：首页 = SoftwareApplication + FAQPage（问答与
@@ -99,7 +113,12 @@ try {
         })),
       });
     } else {
-      const name = { translate: d.footer.topic, anki: d.footer.anki, dict: d.footer.dict }[page];
+      const name = {
+        translate: d.footer.topic,
+        anki: d.footer.anki,
+        dict: d.footer.dict,
+        sponsor: d.footer.sponsor,
+      }[page];
       graph.push({
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
