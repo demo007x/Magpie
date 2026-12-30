@@ -18,6 +18,8 @@ pnpm preview        # 预览构建产物
 
 **相对路径部署：同一份 `dist/` 可直接发布到任意路径**——GitHub Pages 项目站（`…/Magpie/`）、自建服务器根目录或任意子目录。`/en/` 子页的资源前缀由两处协同：客户端按语言算（`i18n.tsx` 的 `assetBase`），静态 HTML 由预渲染脚本改写（`scripts/prerender.mjs`）。
 
+**子页无尾斜杠访问的坑**：GitHub Pages 对 `/dict/` 这类目录 URL 不带尾斜杠时**直接 200 不重定向**——浏览器把上一级当基目录，页面里的 `../` 资源前缀越出站点根，全部图片 404（2026-12-30 sponsor 页实证）。四个子页壳的 head 顶部各有一段内联脚本：资源请求前检测 `location.pathname` 不以 `/` 结尾就 `history.replaceState` 补上尾斜杠（base URL 更新后，后续相对资源按新路径解析）。换壳或新加子页时必须带上这段脚本。
+
 SEO 元信息（canonical / hreflang / og:url / og:image / sitemap）按正式域名写死为 `https://fm126.top/`；换正式域名时改**四个 HTML 壳**（`index.html` / `translate.html` / `anki.html` / `dict.html`，各自含 canonical、og:url、og:image、hreflang）+ `scripts/prerender.mjs`（pages 数组与 JSON-LD 里的域名）+ `public/robots.txt` + `public/sitemap.xml`。下载与更新记录链接指向 `https://github.com/demo007x/Magpie`（`src/data.ts` 的 `REPO` / `RELEASES`），发布新版本无需改代码——页面不写死版本号，具体版本以 Releases 为准。
 
 **SEO 关键词与结构化数据**：页面级元信息（title / description / keywords / ogLocale）在 `src/i18n.tsx` 的 `META[page][locale]`（title/description/keywords 前置本页主关键词与泛词——划词翻译、桌面翻译、AI 翻译、翻译软件等，机翻服务名与应用真实支持一致）；预渲染另向每页 head 注入 JSON-LD 结构化数据（首页 SoftwareApplication + FAQPage，FAQ 问答取自 i18n 的 faq 数据；子页 BreadcrumbList）。改关键词只动 META 与壳，不动 prerender。

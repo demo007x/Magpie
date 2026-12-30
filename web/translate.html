@@ -14,6 +14,14 @@
     />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F1012" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F1F1F3" />
+    <script>
+      // GitHub Pages 对无尾斜杠目录 URL 不做重定向（直接 200）：此时浏览器把
+      // 上一级当基目录，页面里的 ../ 资源前缀会越出站点根导致全部图片 404。
+      // 在任何资源请求前同步补上尾斜杠，两种地址形态都能正确解析相对路径
+      if (!location.pathname.endsWith("/")) {
+        history.replaceState(null, "", location.pathname + "/" + location.search + location.hash);
+      }
+    </script>
     <link rel="icon" type="image/png" href="./app-icon.png" />
     <link rel="apple-touch-icon" href="./app-icon.png" />
     <meta property="og:type" content="website" />
