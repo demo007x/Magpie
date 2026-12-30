@@ -130,7 +130,7 @@ export function SponsorApp() {
       </section>
 
       {/* 扫码打赏 */}
-      <Section id="codes" eyebrow={t.codes.eyebrow} title={t.codes.title} lead={t.codes.lead}>
+      <Section id="codes" eyebrow={t.codes.eyebrow} title={t.codes.title}>
         <CodeCards items={t.codes.items} assetBase={assetBase} />
         <Reveal delay={0.1}>
           <p className="mx-auto mt-6 max-w-xl text-center text-[12.5px] leading-relaxed text-mute-soft">
@@ -140,7 +140,7 @@ export function SponsorApp() {
       </Section>
 
       {/* 其他支持方式 */}
-      <Section id="other" eyebrow={t.other.eyebrow} title={t.other.title} lead={t.other.lead}>
+      <Section id="other" eyebrow={t.other.eyebrow} title={t.other.title}>
         <div className="grid gap-4 sm:grid-cols-3">
           {t.other.items.map((it, idx) => {
             const Icon = OTHER_ICONS[idx % OTHER_ICONS.length];

@@ -171,12 +171,12 @@ TS (WebView × N)                        Rust 核心进程
 
 ## 💝 赞助
 
-如果觉得项目对你有帮助，请考虑赞助以支持这个项目的发展，非常感谢！
+如果觉得项目对你有帮助，请考虑[赞助](https://demo007x.github.io/Magpie/sponsor/)以支持这个项目的发展，非常感谢！
 
 <p align="center">
-  <img src="docs/images/wxpay.jpg" width="220" alt="微信赞助" />
+  <a href="https://demo007x.github.io/Magpie/sponsor/"><img src="docs/images/wxpay.jpg" width="260" vspace="12" alt="微信赞助" /></a>
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/images/alipay.png" width="220" alt="支付宝赞助" />
+  <a href="https://demo007x.github.io/Magpie/sponsor/"><img src="docs/images/alipay.png" width="260" vspace="12" alt="支付宝赞助" /></a>
 </p>
 
 ## 路线图

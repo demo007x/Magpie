@@ -173,12 +173,12 @@ Run into a problem or have an idea? Scan the QR code (Feishu form, no account ne
 
 ## 💝 Sponsor
 
-If Magpie helps you, please consider sponsoring the project to support its development. Thank you!
+If Magpie helps you, please consider [sponsoring](https://demo007x.github.io/Magpie/sponsor/) the project to support its development. Thank you!
 
 <p align="center">
-  <img src="docs/images/wxpay.jpg" width="220" alt="WeChat Pay" />
+  <a href="https://demo007x.github.io/Magpie/sponsor/"><img src="docs/images/wxpay.jpg" width="260" vspace="12" alt="WeChat Pay" /></a>
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/images/alipay.png" width="220" alt="Alipay" />
+  <a href="https://demo007x.github.io/Magpie/sponsor/"><img src="docs/images/alipay.png" width="260" vspace="12" alt="Alipay" /></a>
 </p>
 
 ## Roadmap

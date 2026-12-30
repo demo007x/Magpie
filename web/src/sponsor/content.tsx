@@ -9,14 +9,12 @@ export interface SponsorCopy {
   codes: {
     eyebrow: string;
     title: string;
-    lead: string;
     items: { file: string; w: number; h: number; label: string; note: string }[];
     note: string;
   };
   other: {
     eyebrow: string;
     title: string;
-    lead: string;
     items: { title: string; desc: string }[];
   };
   cta: { title: string; lead: string; button: string; guide: string };
@@ -33,7 +31,6 @@ const zh: SponsorCopy = {
   codes: {
     eyebrow: "Donate",
     title: "扫码打赏",
-    lead: "两种方式任选其一，长按或截图保存二维码即可。",
     items: [
       { file: "wxpay.jpg", w: 1151, h: 1036, label: "微信支付", note: "微信扫一扫" },
       { file: "alipay.png", w: 996, h: 1048, label: "支付宝", note: "支付宝扫一扫" },
@@ -42,8 +39,7 @@ const zh: SponsorCopy = {
   },
   other: {
     eyebrow: "Other ways",
-    title: "不打赏也能支持",
-    lead: "以下几种方式同样直接帮助项目成长。",
+    title: "以下几种方式同样直接帮助项目成长。",
     items: [
       { title: "点亮 GitHub Star", desc: "Star 是项目最直接的曝光来源，也让更多有同类需求的人找到拾趣。" },
       { title: "提交反馈与建议", desc: "使用中遇到的问题与期待的功能，通过 GitHub Issues 或站内反馈表单告诉我们。" },
@@ -72,7 +68,6 @@ SPONSOR.en = {
   codes: {
     eyebrow: "Donate",
     title: "Scan to donate",
-    lead: "Either way works — save the QR code or scan it from a second screen.",
     items: [
       { file: "wxpay.jpg", w: 1151, h: 1036, label: "WeChat Pay", note: "Scan with WeChat" },
       { file: "alipay.png", w: 996, h: 1048, label: "Alipay", note: "Scan with Alipay" },
@@ -81,8 +76,7 @@ SPONSOR.en = {
   },
   other: {
     eyebrow: "Other ways",
-    title: "Support without donating",
-    lead: "These help the project just as directly.",
+    title: "These help the project just as directly.",
     items: [
       { title: "Star on GitHub", desc: "Stars are the most direct source of exposure and help people with the same needs find Magpie." },
       { title: "Report issues and ideas", desc: "Problems you hit and features you miss reach us through GitHub Issues or the in-app feedback form." },
