@@ -169,6 +169,16 @@ TS (WebView × N)                        Rust 核心进程
   <img src="docs/images/feedback-qrcode.png" width="160" alt="反馈表单二维码（飞书）" />
 </p>
 
+## 💝 赞助
+
+如果觉得项目对你有帮助，请考虑赞助以支持这个项目的发展，非常感谢！
+
+<p align="center">
+  <img src="docs/images/wxpay.jpg" width="220" alt="微信赞助" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/images/alipay.png" width="220" alt="支付宝赞助" />
+</p>
+
 ## 路线图
 
 完整、自包含的路线图见 [ROADMAP.md](ROADMAP.md)。当前优先级（M2）：**划词收藏接入**（Notion / flomo / Apple 备忘录，带上下文结构化送达——Obsidian 已于 v0.1.9 交付，Anki v0.1.23，自定义 AI 动作 v0.1.6）、结果窗多轮追问、AI 搜索 + 问一问、API Key 迁移系统钥匙串。Windows 版捕获（UIA 后端）已于 v0.1.14 发布。中期（M3）以「统一动作模型」收敛内置动作 / 自定义动作 / 接入动作 / workflow；远期（M4）提供官方托管模型实现零配置。

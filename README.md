@@ -171,6 +171,16 @@ Run into a problem or have an idea? Scan the QR code (Feishu form, no account ne
   <img src="docs/images/feedback-qrcode.png" width="160" alt="Feedback form QR code (Feishu)" />
 </p>
 
+## 💝 Sponsor
+
+If Magpie helps you, please consider sponsoring the project to support its development. Thank you!
+
+<p align="center">
+  <img src="docs/images/wxpay.jpg" width="220" alt="WeChat Pay" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/images/alipay.png" width="220" alt="Alipay" />
+</p>
+
 ## Roadmap
 
 See [ROADMAP.md](ROADMAP.md) for the full, self-contained roadmap. Top priorities (M2): **clip-to-collection** into Notion / flomo / Apple Notes (Obsidian shipped in v0.1.9, Anki in v0.1.23; custom AI actions in v0.1.6), follow-up Q&A in the result window, AI search & Q&A, and moving API keys to the system keychain. Windows capture (UIA backend) shipped in v0.1.14. Mid-term (M3) converges built-ins, custom actions, integrations, and workflows into one unified action model; long-term (M4) adds hosted models for zero configuration.
