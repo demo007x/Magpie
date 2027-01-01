@@ -392,8 +392,12 @@ pub fn ocr_window_ready(window: WebviewWindow) {
             m_t + ((m_b - m_t) - wy).max(0.0) / 3.0,
         )
     };
+    // 暂存架可见时让开：架窗是常驻中转区（折叠态为贴边窄条），结果窗不压在它上面。
+    // 记忆位置仍按原值持久化（persist_result_pos 用 nx/ny），避让只影响本次显示
+    let (ax, ay) =
+        crate::shelf::avoid_shelf(&window.app_handle(), nx, ny, wx, wy, (m_l, m_t, m_r, m_b));
     // monitor_rect 返回的已是全局逻辑坐标，直接吸附落位（勿再加屏原点偏移）
-    let (sx, sy) = snap_pos(&window, nx, ny);
+    let (sx, sy) = snap_pos(&window, ax, ay);
     let _ = window.set_position(LogicalPosition::new(sx, sy));
     persist_result_pos(&window.app_handle(), (nx, ny));
     let _ = show_without_activation(&window);

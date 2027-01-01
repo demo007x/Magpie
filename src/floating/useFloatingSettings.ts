@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { actionRegistry } from "../shared/actions";
+import { SHELF_ACTIONS, actionRegistry, shelfCustomDefs } from "../shared/actions";
 import type {
   AnkiConfig,
   CustomAction,
@@ -37,6 +37,8 @@ export function useFloatingSettings() {
   const [actionOrder, setActionOrder] = useState<string[]>([]);
   /** 用户自定义 AI 动作（注册表 = 内置 + 这份数据，见 registry） */
   const [customActions, setCustomActions] = useState<CustomAction[]>([]);
+  /** 暂存架专属自定义动作（与胶囊池分池；只经架窗导流执行） */
+  const [shelfCustomActions, setShelfCustomActions] = useState<CustomAction[]>([]);
   const liveRef = useRef<{
     registry: ReturnType<typeof actionRegistry>;
     prompts: Record<string, string>;
@@ -74,8 +76,15 @@ export function useFloatingSettings() {
         setActions({ ...s.actions });
         setActionOrder(s.actionOrder ?? []);
         setCustomActions(s.customActions ?? []);
+        setShelfCustomActions(s.shelfCustomActions ?? []);
+        // 注册表 = 内置 + 已启用自定义 + 暂存架动作（内置三件 + 暂存架自定义，
+        // 后者只经导流执行，胶囊与结果窗动作行按 isShelfAction 排除）
         liveRef.current = {
-          registry: actionRegistry((s.customActions ?? []).filter((c) => c.enabled)),
+          registry: [
+            ...actionRegistry((s.customActions ?? []).filter((c) => c.enabled)),
+            ...SHELF_ACTIONS,
+            ...shelfCustomDefs(s.shelfCustomActions ?? []),
+          ],
           prompts: s.actionPrompts ?? {},
         };
         setCapsuleMax(Math.max(2, Math.min(8, s.capsuleShowCount ?? 4)));
@@ -138,6 +147,7 @@ export function useFloatingSettings() {
     setActions,
     actionOrder,
     customActions,
+    shelfCustomActions,
     liveRef,
     capsuleMax,
     vision,

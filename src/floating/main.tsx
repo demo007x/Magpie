@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import App from "./App";
 import PopCard from "./pops";
+import ShelfView from "./ShelfView";
 import { interceptExternalLinks } from "../shared/external-links";
 import { initLocale, t } from "../shared/i18n";
 import "./floating.css";
@@ -53,6 +54,8 @@ const WIN_LABEL = (() => {
   }
 })();
 const IS_POP = WIN_LABEL === "floating-panel" || WIN_LABEL === "floating-menu";
+// 暂存架窗口（内容中转面板）：自包含渲染端，见 ShelfView.tsx
+const IS_SHELF = WIN_LABEL === "shelf";
 // 窗口标签挂根类：CSS 按窗口作用域写规则（如深色材质只给条窗挂 vibrancy 透亮层，
 // 结果窗保持不透明阅读面），不误伤其他窗口
 document.documentElement.classList.add(`w-${WIN_LABEL}`);
@@ -114,6 +117,6 @@ class FloatingBoundary extends React.Component<
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <FloatingBoundary>{IS_POP ? <PopCard /> : <App />}</FloatingBoundary>
+    <FloatingBoundary>{IS_POP ? <PopCard /> : IS_SHELF ? <ShelfView /> : <App />}</FloatingBoundary>
   </React.StrictMode>,
 );

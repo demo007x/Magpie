@@ -10,7 +10,9 @@ import {
   Cpu,
   Info,
   Image as ImageIcon,
+  Inbox,
   Keyboard,
+  List,
   Layers,
   NotebookPen,
   SlidersHorizontal,
@@ -42,12 +44,18 @@ import GeneralPage from "./pages/GeneralPage";
 import AboutPage, { type UpdateInfo } from "./pages/AboutPage";
 import UpdateModal from "./UpdateModal";
 import ShortcutsPage from "./pages/ShortcutsPage";
+import ShelfPage from "./pages/ShelfPage";
+import ShelfContentPage from "./pages/ShelfContentPage";
+import ShelfPromptsPage from "./pages/ShelfPromptsPage";
 
 type Page =
   | "model"
   | "prompts"
   | "vision"
   | "capture"
+  | "shelf"
+  | "shelfContent"
+  | "shelfPrompts"
   | "shortcuts"
   | "blocklist"
   | "translate"
@@ -65,6 +73,9 @@ const NAV_ICONS: Record<Page, React.ReactNode> = {
   prompts: <Sparkles size={15} strokeWidth={1.75} />,
   vision: <ImageIcon size={15} strokeWidth={1.75} />,
   capture: <TextCursorInput size={15} strokeWidth={1.75} />,
+  shelf: <Inbox size={15} strokeWidth={1.75} />,
+  shelfContent: <List size={15} strokeWidth={1.75} />,
+  shelfPrompts: <Sparkles size={15} strokeWidth={1.75} />,
   shortcuts: <Keyboard size={15} strokeWidth={1.75} />,
   blocklist: <Ban size={15} strokeWidth={1.75} />,
   translate: <Languages size={15} strokeWidth={1.75} />,
@@ -125,6 +136,16 @@ export default function App() {
         ["search", "nav.search", true],
         // 禁用应用只影响划词行为，随划词能力显隐
         ["blocklist", "nav.blocklist", captureReady],
+      ],
+    },
+    {
+      // 暂存架：划词内容的收集与整批处理，独立一级分组（与划词 / AI 服务等同排）
+      // 组内三页：配置（开关与动作行）+ 内容（查看与管理架内条目）+ 提示词（批处理三件）
+      label: "nav.group.shelf",
+      items: [
+        ["shelf", "nav.shelf", true],
+        ["shelfContent", "nav.shelfContent", true],
+        ["shelfPrompts", "nav.shelfPrompts", true],
       ],
     },
     {
@@ -415,6 +436,24 @@ export default function App() {
       <main className="content">
           {page === "capture" && (
             <CapturePage settings={settings} patch={patch} saveNow={saveNow} />
+        )}
+        {page === "shelf" && (
+          <ShelfPage settings={settings} patch={patch} saveNow={saveNow} setPage={setPage} />
+        )}
+        {page === "shelfContent" && (
+          <ShelfContentPage
+            capacity={settings.shelfCapacity}
+            enabled={settings.actions.shelf !== false}
+          />
+        )}
+        {page === "shelfPrompts" && (
+          <ShelfPromptsPage
+            settings={settings}
+            patch={patch}
+            save={save}
+            saved={saved}
+            setPage={setPage}
+          />
         )}
         {page === "shortcuts" && (
           <ShortcutsPage settings={settings} patch={patch} save={save} saved={saved} />

@@ -74,6 +74,8 @@ pub struct Actions {
     pub anki: bool,
     /// 离线动作：词库可用（dict_status = ready）时「词典」就地取词——零网络、零 Key
     pub dict: bool,
+    /// 胶囊动作：把选中的内容放进内容暂存架（内存中转，不落盘）
+    pub shelf: bool,
 }
 
 impl Default for Actions {
@@ -95,6 +97,7 @@ impl Default for Actions {
             obsidian: true,
             anki: true,
             dict: true,
+            shelf: true,
         }
     }
 }
@@ -407,6 +410,10 @@ pub struct Settings {
     /// 用户自定义 AI 动作（id 混排在 action_order 中）
     #[serde(default)]
     pub custom_actions: Vec<CustomAction>,
+    /// 暂存架专属自定义 AI 动作（与胶囊池分池：批处理与单条的提示词语义不同，
+    /// id 前缀 "s:"，顺序存 shelf_action_order）
+    #[serde(default)]
+    pub shelf_custom_actions: Vec<CustomAction>,
     /// 浮动胶囊固定显示的动作数（超出部分收进右侧「⌄N」面板）
     pub capsule_show_count: usize,
     pub search_engines: Vec<SearchEngine>,
@@ -437,6 +444,9 @@ pub struct Settings {
     /// 访达选图取字全局快捷键（选图片文件→识别）；空串 = 禁用
     #[serde(default = "default_file_ocr_shortcut")]
     pub file_ocr_shortcut: String,
+    /// 暂存架全局快捷键（显示 / 隐藏内容暂存架）；空串 = 禁用
+    #[serde(default = "default_shelf_shortcut")]
+    pub shelf_shortcut: String,
     pub app_blacklist: Vec<String>,
     /// 兼容取词允许清单（仅 Windows，ADR-05 对位）：用户逐应用授权的「读不到选区时
     /// 借用一次复制」名单。空 = 兼容模式绝不发按键。条目与应用标识同一套语义
@@ -497,6 +507,30 @@ pub struct Settings {
     /// 本地朗读：默认中英文音色（模型是否安装由 speech.rs 判定，不进配置）
     #[serde(default)]
     pub tts: TtsConfig,
+    /// 暂存架动作行的显示开关（key = 动作 id：内置 shelfSummarize / shelfCompare /
+    /// shelfTable / copy；缺省 = 显示）。暂存架自定义动作的开关存动作对象自身
+    /// （shelf_custom_actions[].enabled），不进这张表
+    #[serde(default)]
+    pub shelf_actions: HashMap<String, bool>,
+    /// 暂存架动作行顺序（未列出的按默认顺序追加末尾）
+    #[serde(default)]
+    pub shelf_action_order: Vec<String>,
+    /// 暂存架容量（条）：超出按 FIFO 移除最早的一条。默认 30，运行时钳制在
+    /// shelf::MIN_CAPACITY..=shelf::MAX_CAPACITY
+    #[serde(default = "default_shelf_capacity")]
+    pub shelf_capacity: usize,
+    /// 架窗宽度（逻辑 px）：用户拖左缘调宽、记忆落盘；默认 320，运行时钳制在
+    /// shelf::MIN_WIDTH..=shelf::MAX_WIDTH。高度不由它管（内容测量回填）
+    #[serde(default = "default_shelf_width")]
+    pub shelf_width: f64,
+}
+
+fn default_shelf_capacity() -> usize {
+    crate::shelf::DEFAULT_CAPACITY
+}
+
+fn default_shelf_width() -> f64 {
+    crate::shelf::DEFAULT_WIDTH
 }
 
 fn default_true() -> bool {
@@ -517,6 +551,10 @@ fn default_ocr_summarize_shortcut() -> String {
 
 fn default_file_ocr_shortcut() -> String {
     "Alt+F".into()
+}
+
+fn default_shelf_shortcut() -> String {
+    "Alt+B".into()
 }
 
 fn default_appearance() -> String {
@@ -555,6 +593,7 @@ impl Default for Settings {
                 "search".into(),
             ],
             custom_actions: Vec::new(),
+            shelf_custom_actions: Vec::new(),
             vision: VisionFlags::default(),
             capsule_show_count: 4,
             search_engines: default_engines(),
@@ -568,6 +607,7 @@ impl Default for Settings {
             ocr_explain_shortcut: default_ocr_explain_shortcut(),
             ocr_summarize_shortcut: default_ocr_summarize_shortcut(),
             file_ocr_shortcut: default_file_ocr_shortcut(),
+            shelf_shortcut: default_shelf_shortcut(),
             app_blacklist: Vec::new(),
             compat_apps: Vec::new(),
             debounce_ms: 200,
@@ -586,6 +626,10 @@ impl Default for Settings {
             smart_extract: true,
             auto_update_check: true,
             tts: TtsConfig::default(),
+            shelf_actions: HashMap::new(),
+            shelf_action_order: Vec::new(),
+            shelf_capacity: default_shelf_capacity(),
+            shelf_width: default_shelf_width(),
         }
     }
 }
@@ -721,11 +765,29 @@ pub fn save_settings(
             || prev.ocr_explain_shortcut != settings.ocr_explain_shortcut
             || prev.ocr_summarize_shortcut != settings.ocr_summarize_shortcut
             || prev.file_ocr_shortcut != settings.file_ocr_shortcut
+            || prev.shelf_shortcut != settings.shelf_shortcut
+    };
+    // 「暂存」动作 true → false：隐藏架窗（内容保留，见 shelf::disable_shelf）。
+    // 开关的唯一真相是划词页动作卡里的那个，暂存架页没有第二个总开关
+    let shelf_disabled = {
+        let prev = state.lock().unwrap();
+        prev.actions.shelf && !settings.actions.shelf
+    };
+    // 暂存架容量变化：立即按新容量裁剪（否则要等下一次入架才生效）
+    let shelf_capacity_changed = {
+        let prev = state.lock().unwrap();
+        prev.shelf_capacity != settings.shelf_capacity
     };
     let path = app.state::<SettingsPath>().0.clone();
     let json = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
     fs::write(&path, json).map_err(|e| e.to_string())?;
     *state.lock().unwrap() = settings;
+    if shelf_disabled {
+        crate::shelf::disable_shelf(&app);
+    }
+    if shelf_capacity_changed {
+        crate::shelf::apply_capacity(&app);
+    }
     // Dock 图标显隐即时生效（完整闭环：改 → 存 → 所有消费端联动）
     #[cfg(target_os = "macos")]
     {

@@ -1871,3 +1871,360 @@ html.win.theme-dark .pop.overflow:not(.rail) {
    mode 在 WKWebView 透明窗上触发合成器残帧（wry#1848 同类，macOS 26 实测）。
    ⚠️ vibrancy 材质（material.rs）2026-10-25 停用（ENABLED=false）：
    menu 材质基色致「黑中有灰」，重开条件见该文件头注释。 */
+
+/* ---- 暂存架窗口（label = shelf）：常驻的内容中转面板 ----
+   与结果窗同语言（--surf 表面 / 12px 圆角 / 零边线 / 明暗双主题 token），
+   交互沿用提取面板的行语言（悬停浮现行操作 + 文本右端渐隐让位）。
+   卡片宽度必须写死：窗口尺寸由内容测量回填（ShelfView.tsx 的 ResizeObserver），
+   宽度若跟随窗口会形成「测量 → 改窗口 → 布局变 → 再测量」的死循环。 */
+.shelf-stage {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+  font-size: 13px;
+}
+
+.shelf-card {
+  position: relative; /* 左缘调宽手柄的定位基准 */
+  width: 400px; /* 兜底：实际宽度由 ShelfView 内联 style 给（用户偏好，可拖左缘调宽） */
+  margin: 8px; /* 出血 = FLOAT_PAD，与 ShelfView.tsx 的 PAD 同步 */
+  display: flex;
+  flex-direction: column;
+  background: var(--surf);
+  border-radius: 12px;
+  box-shadow: var(--surface-edge);
+  color: var(--text);
+}
+
+/* 两侧调宽手柄：命中区外扩到出血里（卡片 margin 8px），不压内容（内容左右内边距 13px）。
+   拖左缘 → 右缘固定；拖右缘 → 左缘固定（Rust shelf_set_size 按 anchorLeft 落位） */
+.shelf-resize {
+  position: absolute;
+  left: -5px;
+  top: 12px;
+  bottom: 12px;
+  width: 9px;
+  cursor: ew-resize;
+  z-index: 5;
+}
+
+.shelf-resize.right {
+  left: auto;
+  right: -5px;
+}
+
+.shelf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 13px;
+  border-bottom: 0.5px solid var(--line);
+  cursor: grab;
+}
+
+.shelf-head:active {
+  cursor: grabbing;
+}
+
+.shelf-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 590;
+}
+
+.shelf-title .ic {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+/* 计数徽标：与 .extract-count 同款（灰底灰字，只作辅助信息） */
+.shelf-count {
+  display: inline-block;
+  min-width: 16px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--hov);
+  color: var(--sec);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 16px;
+  text-align: center;
+}
+
+.shelf-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 架窗可聚焦（需要键盘），.tool 的合成 hover 通道不适用，走原生 :hover */
+.shelf-card .tool:hover,
+.shelf-tab:hover {
+  color: var(--accent);
+}
+
+.shelf-list {
+  padding: 4px 13px 6px;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.shelf-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 0.5px solid var(--line);
+}
+
+.shelf-item:last-child {
+  border-bottom: none;
+}
+
+.shelf-idx {
+  flex: none;
+  width: 14px;
+  padding-top: 2px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--sec);
+  text-align: right;
+}
+
+.shelf-body {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 正文两行截断：架是拿来中转的，长文看全貌在结果窗 */
+.shelf-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text);
+  word-break: break-word;
+  user-select: text;
+  cursor: text;
+}
+
+.shelf-trunc {
+  color: var(--sec);
+}
+
+/* 来源行：行操作与来源同行、落在行尾，按钮参与布局（始终占位）。
+   不用 absolute + mask：那样按钮要么压在文字上、要么靠渐隐让位，两者都显脏；
+   参与布局后按钮不与任何文字重叠，悬停只是淡入，文字位置不变 */
+.shelf-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--sec);
+}
+
+/* 来源文本自己截断：flex:1 + min-width:0 才允许在 320px 窄窗里收缩 */
+.shelf-meta-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 行操作悬停浮现（与 .extract-acts 同一交互语言）：不常驻成列重复。
+   始终占位、只做 opacity 淡入——按钮出现时来源文本不重排、不跳动 */
+.shelf-acts {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.shelf-item:hover .shelf-acts,
+.shelf-item:focus-within .shelf-acts {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 按钮收到来源行的字号与量级：架窗只有 320px，12px + 3px 9px 的按钮
+   比来源文本还抢眼，与来源同行后必须降一档才不喧宾夺主 */
+.shelf-acts button {
+  font-size: 11px;
+  font-weight: 510;
+  line-height: 1.3;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 0.5px solid var(--line);
+  background: var(--hov);
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.shelf-acts button:hover {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent-strong);
+}
+
+.shelf-empty {
+  padding: 20px 13px 22px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--sec);
+  text-align: center;
+}
+
+/* 折叠态：贴边窄条（只露图标与计数），点开展开 */
+.shelf-tab {
+  width: 44px;
+  margin: 8px;
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: var(--surf);
+  border-radius: 12px;
+  box-shadow: var(--surface-edge);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.shelf-tab-ic {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+/* Windows：与 .bar / .panel 同待遇（正面列举，不用通配——通配 + 豁免会被
+   :not() 链的特异性压过，见上方 html.win 块的注释）。圆角收到 DWM 物理半径、
+   出血内画双层轻投影 + 1 物理像素内描边 */
+html.win .shelf-card,
+html.win .shelf-tab {
+  margin: 8px;
+  border-radius: calc(8px / var(--dpr, 1));
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.22),
+    0 1px 1px rgba(0, 0, 0, 0.14),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+html.win.theme-dark .shelf-card,
+html.win.theme-dark .shelf-tab {
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.3),
+    0 1px 1px rgba(0, 0, 0, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+@media (prefers-color-scheme: dark) {
+  html.win:not(.theme-light):not(.theme-dark) .shelf-card,
+  html.win:not(.theme-light):not(.theme-dark) .shelf-tab {
+    box-shadow:
+      0 1px 4px rgba(0, 0, 0, 0.3),
+      0 1px 1px rgba(0, 0, 0, 0.18),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  }
+}
+
+/* ---- 架窗底部动作行：整批 AI 三件 + 整批出口 ----
+   度量与视觉对齐结果窗动作行的按钮——注意是 `.action.sm`（12px / radius 6），
+   不是 `.action` 基类（13px / radius 8）：结果窗动作行走的是 sm 变体。
+   hover 走品牌色实底 + 白字（与 .action.syn-hover 同一视觉）。
+   差异只在两处，且都是架窗自身的约束：允许折行（结果窗用「更多 ⌃」收纳，那套
+   测量机制架窗不引）；hover 走原生 :hover（架窗可聚焦，不经合成 .syn-hover 通道） */
+.shelf-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  padding: 5px 13px 6px;
+  border-top: 0.5px solid var(--line);
+}
+
+.shelf-foot-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+
+/* 组间分隔：与胶囊动作条 .action-slot + .action-slot 的短竖线同一视觉（画在 gap 里） */
+.shelf-foot-group + .shelf-foot-group {
+  position: relative;
+}
+
+.shelf-foot-group + .shelf-foot-group::before {
+  content: "";
+  position: absolute;
+  left: -4.5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 14px;
+  background: var(--sep);
+}
+
+.shelf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px; /* 图标与文字的间隙：对齐结果窗 .action.sm */
+  height: 26px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 480;
+  letter-spacing: 0.01em;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+/* 图标跟文字同色（对齐 .action .ic）：禁用态的变灰由 .shelf-chip 的 color 经
+   inherit 传导，不必单独覆盖；hover 的白字同理。flex: none 防挤压——footer
+   放不下时宁可整枚 chip 折到下一行，也不能把图标压扁 */
+.shelf-chip .ic {
+  display: inline-flex;
+  flex: none;
+  color: inherit;
+}
+
+.shelf-chip:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.shelf-chip:active {
+  filter: brightness(0.88);
+}
+
+.shelf-chip:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: transparent;
+  color: var(--sec);
+}
+
+.shelf-hint {
+  flex-basis: 100%;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--sec);
+}

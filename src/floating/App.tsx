@@ -142,7 +142,15 @@ import {
   openInCalendar,
   type DateHit,
 } from "./calendar";
-import { actionLabel, actionPrompt, actionRegistry, isContextAction } from "../shared/actions";
+import {
+  SHELF_ACTIONS,
+  actionLabel,
+  actionPrompt,
+  actionRegistry,
+  isContextAction,
+  isShelfAction,
+  shelfCustomDefs,
+} from "../shared/actions";
 import { engineDisplayName } from "../shared/engineNames";
 import { t, useLocale, getLocale } from "../shared/i18n";
 import { qrView } from "../shared/qrPayload";
@@ -398,6 +406,7 @@ export default function App() {
     actions,
     actionOrder,
     customActions,
+    shelfCustomActions,
     liveRef,
     capsuleMax,
     vision,
@@ -811,8 +820,14 @@ export default function App() {
   // 消费端注册表 = 内置动作 + 已启用的自定义动作。
   // 停用与否在这里一次性筛掉，下游（胶囊条 / 结果窗动作条 / runAction）不再判开关
   const registry = useMemo(
-    () => actionRegistry(customActions.filter((c) => c.enabled)),
-    [customActions],
+    () => [
+      ...actionRegistry(customActions.filter((c) => c.enabled)),
+      // 暂存架动作（内置三件 + 暂存架自定义）：只为 byId 解析与导流执行而并入，
+      // 胶囊与结果窗动作行按 isShelfAction 排除——它们只从架窗导流执行
+      ...SHELF_ACTIONS,
+      ...shelfCustomDefs(shelfCustomActions),
+    ],
+    [customActions, shelfCustomActions],
   );
   const byId = (id: string) => registry.find((a) => a.id === id);
 
@@ -826,6 +841,8 @@ export default function App() {
   // + 同一排序规则（settings.actionOrder 混排序）——行序与设置页/胶囊条一致
   const rowActions = registry
     .filter((a) => {
+      // 暂存架批处理动作与「暂存」动作都不进结果窗动作行
+      if (isShelfAction(a.id) || a.id === "shelf") return false;
       if (actions[a.id] === false) return false;
       if (a.id === "obsidian") return Boolean(obsidianCfg?.vaultPath);
       if (a.id === "anki") return Boolean(ankiCfg?.deck);
@@ -844,6 +861,9 @@ export default function App() {
     const entries: BarEntry[] = [];
     for (const a of registry) {
       if (isContextAction(a.id)) continue;
+      // 暂存架批处理动作只在架窗底部出现
+      if (isShelfAction(a.id)) continue;
+      // 「暂存」动作的开关就是划词页动作卡里那一个（actions.shelf），没有第二个总开关
       if (actions[a.id] === false) continue;
       // 动作开关之外的配置闸（与开关共同决定显示，用不了的动作不占位）：
       // 翻译看启用服务列表、搜索看启用引擎列表、其余 AI 动作看默认模型可用性
@@ -1672,6 +1692,33 @@ export default function App() {
       // 注意：不得叫 t——与 i18n 取词函数 t 重名会遮蔽
       const trimmed = source.trim();
 
+      if (id === "shelf") {
+        // 入架：来源页面链接按选区来源 pid 现查（仅网页场景有值，与 Obsidian/Anki 同规则）
+        invoke<string | null>("frontmost_web_url", { pid: sourcePidRef.current })
+          .catch(() => null)
+          .then((pageUrl) =>
+            invoke<{ id: number; count: number; duplicate: boolean; dropped: boolean }>("shelf_add", {
+              text: trimmed,
+              sourceApp: sourceAppRef.current,
+              sourceUrl: pageUrl ?? null,
+            }),
+          )
+          .then((r) => {
+            // 胶囊随即收起（不打断继续阅读）；反馈走全局 toast——flash 挂在已卸载的按钮上等于无提示
+            toast(
+              r.duplicate
+                ? t("shelf.addedDuplicate")
+                : r.dropped
+                  ? t("shelf.addedDropped")
+                  : t("shelf.added", { count: r.count }),
+            );
+            invoke("hide_floating_bar").catch(() => undefined);
+            setPhase({ kind: "bar" });
+          })
+          .catch(() => toast(t("shelf.addFailed"), "err"));
+        return;
+      }
+
       if (id === "copy") {
         navigator.clipboard.writeText(trimmed).catch(() => undefined);
         flash(id, t("floating.copied"));
@@ -1823,7 +1870,10 @@ export default function App() {
         const p2 = (n: number) => String(n).padStart(2, "0");
         const date = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}`;
         const time = `${p2(now.getHours())}:${p2(now.getMinutes())}`;
-        const src = appNameFrom(sourceAppRef.current);
+        // 来源未知（架窗导流没有来源应用）时不把「未知应用」写进笔记：{source} 渲染为空
+        // （与 Anki 分支同一口径，宁缺毋错）
+        const srcRaw = appNameFrom(sourceAppRef.current);
+        const src = srcRaw === t("floating.unknownApp") ? "" : srcRaw;
         // 日记文件名按用户配置的 Daily Notes 格式展开（yyyy/YYYY・MM・dd/DD），缺 .md 后缀补上
         const base = (cfg.dailyFileName || "yyyy-MM-DD")
           .replaceAll(/yyyy/gi, String(now.getFullYear()))

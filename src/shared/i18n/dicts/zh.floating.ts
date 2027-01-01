@@ -124,4 +124,27 @@ export const zhFloating = {
   "floating.weekday.4": "四",
   "floating.weekday.5": "五",
   "floating.weekday.6": "六",
+
+  // 暂存架（shelf 窗口）
+  "shelf.title": "暂存架",
+  "shelf.empty": "划词后点「暂存」收集到这里",
+  "shelf.copy": "复制",
+  "shelf.remove": "删除",
+  "shelf.ariaClear": "清空暂存架",
+  "shelf.ariaCollapse": "收起",
+  "shelf.ariaExpand": "展开暂存架",
+  "shelf.ariaClose": "关闭",
+  "shelf.resizeTitle": "拖动调整宽度",
+  // 架窗底部动作行
+  "shelf.copyAll": "复制",
+  "shelf.saveObsidian": "Obsidian",
+  "shelf.saveAnki": "Anki",
+  "shelf.copiedAll": "已复制",
+  "shelf.noModel": "未配置模型服务",
+  "shelf.tooLong": "内容过长，请分批处理",
+  // 胶囊「暂存」动作反馈（走全局 toast：胶囊随即收起，flash 挂不住）
+  "shelf.added": "已放入暂存架（{count} 条）",
+  "shelf.addedDuplicate": "已在暂存架中",
+  "shelf.addedDropped": "暂存架已满，已移除最早的一条",
+  "shelf.addFailed": "放入暂存架失败",
 };

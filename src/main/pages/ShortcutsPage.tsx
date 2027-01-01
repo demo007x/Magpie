@@ -13,7 +13,8 @@ const SHORTCUT_ITEMS: Array<{
     | "ocrTranslateShortcut"
     | "ocrExplainShortcut"
     | "ocrSummarizeShortcut"
-    | "fileOcrShortcut";
+    | "fileOcrShortcut"
+    | "shelfShortcut";
   /** 名称/描述的 i18n 键（sc.*），渲染时 t() 解析 */
   label: string;
   desc: string;
@@ -49,6 +50,12 @@ const SHORTCUT_ITEMS: Array<{
     label: "sc.fileOcr.label",
     default: "Alt+F",
     desc: "sc.fileOcr.desc",
+  },
+  {
+    key: "shelfShortcut",
+    label: "sc.shelf.label",
+    default: "Alt+B",
+    desc: "sc.shelf.desc",
   },
 ];
 

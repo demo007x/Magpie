@@ -48,6 +48,18 @@ export const zhShared = {
   "actionDesc.obsidian": "选中内容按模板追加进 Obsidian 日记",
   "actionDesc.anki": "划词存入 Anki 牌组，背面自动带释义",
   "actionDesc.dict": "用本机词典查词，不用联网",
+  "action.shelf": "暂存",
+  "actionDesc.shelf": "把选中的内容放进暂存架，攒够一批再整批处理或送出",
+  // 暂存架批处理动作（只在架窗底部动作行出现；此处词条供存 Obsidian 时的小标题用）
+  "action.shelfSummarize": "汇总",
+  "action.shelfCompare": "对比",
+  "action.shelfTable": "成表",
+  "actionDesc.shelfSummarize": "把架内全部内容作为一个整体提炼要点",
+  "actionDesc.shelfCompare": "找这批内容的异同与关联",
+  "actionDesc.shelfTable": "把这批内容整理成 Markdown 表格",
+  "actionDesc.shelfCopy": "整批复制为纯文本，条目之间空行分隔",
+  "actionDesc.shelfObsidian": "整批存入 Obsidian，作为一次摘录送达",
+  "actionDesc.shelfAnki": "整批存入 Anki，生成一张内容卡",
 
   // 翻译服务注册表（label/blurb/docs/凭据字段均存键，消费端 t() 解析）
   "tsvc.ai.label": "AI 翻译",

@@ -568,6 +568,26 @@ input[type="radio"] {
   gap: 6px;
 }
 
+/* 暂存架容量输入：行内紧凑数字框（全局 input 是 100% 宽，这里要固定宽度） */
+.cap-input {
+  width: 68px;
+  padding: 0 6px;
+  text-align: center;
+}
+
+.cap-unit {
+  font-size: 12px;
+  color: var(--sec);
+}
+
+/* 功能关闭时的配置区：整块置灰且不可操作（开关在「划词」页，这里不给第二个开关，
+   也不让用户改一份不会被执行的配置）。拖拽把手走 document 级监听，
+   pointer-events:none 能一并拦住 */
+.shelf-off {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
 /* ---- 翻译服务行（拖拽把手独立列；凭据折叠展开） ---- */
 .svc + .svc {
   border-top: 0.5px solid var(--line);
@@ -1851,4 +1871,150 @@ input.recording {
   font-size: 13px;
   line-height: 1.65;
   color: var(--text);
+}
+
+/* ---- 暂存架内容页（设置 › 暂存架 › 内容）----
+   架窗是日常入口（贴边、折叠、整批动作），这里是管理面：完整正文、逐条操作、
+   拖动排序。行容器复用 .row-between / .action-row（拖拽高亮走 .dragging /
+   .drop-target），本节只补内容排版。 */
+.shelf-content-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.shelf-content-count {
+  font-size: 12px;
+  color: var(--sec);
+}
+
+/* 写盘失败提示：内容只在内存里，重启会丢——必须让用户看见，不能静默 */
+.shelf-content-warn {
+  margin: 6px 0 2px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: rgba(180, 83, 9, 0.08);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--warn);
+}
+
+.shelf-content-tools {
+  display: flex;
+  gap: 8px;
+}
+
+.shelf-content-row {
+  align-items: flex-start;
+  gap: 10px;
+  /* 下边距收紧：来源行到行底不需要 10px */
+  padding: 10px 0 6px;
+}
+
+.shelf-content-idx {
+  flex: none;
+  min-width: 16px;
+  padding-top: 2px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--sec);
+  text-align: right;
+}
+
+.shelf-content-body {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 正文默认折叠 8 行：条目多时真正撑高度的是长正文（单条上限 2000 字符），
+   折叠后列表仍可一眼扫完；溢出行给「展开」，展开态取消折叠 */
+.shelf-content-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.shelf-content-text.open {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+
+/* 展开 / 收起：裸文字按钮，与行操作的按钮语言拉开层级 */
+.shelf-content-more {
+  margin-top: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.shelf-content-more:hover {
+  text-decoration: underline;
+}
+
+.shelf-content-trunc {
+  color: var(--sec);
+}
+
+/* 来源行：行操作悬停时落在本行右侧（absolute 不占布局高度，也不遮挡正文）。
+   上间距 8px：正文行距 1.65×13px ≈ 21.5px，段内行间视觉间隙约 8px——
+   4px 时来源行读起来像正文的最后一行，8px 才能让它成为独立的一层元信息。
+   与架窗 .shelf-meta 的 2px 拉开层级：架窗窄、截断两行、密度优先；
+   内容页是全文宽栏、阅读优先。下边距保持 6px（来源行到行底/发丝线） */
+.shelf-content-meta {
+  position: relative;
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--sec);
+}
+
+/* 来源文本过长时省略，不把右侧留给按钮的位置撑开 */
+.shelf-content-meta-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 行操作：悬停浮现，落在来源行右侧并垂直居中——与正文、来源文本都不重叠
+   （常驻会在右侧排出一列重复按钮抢注意力，故默认隐藏） */
+.shelf-content-acts {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.shelf-content-row:hover .shelf-content-acts,
+.shelf-content-row:focus-within .shelf-content-acts {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.shelf-content-empty {
+  padding: 20px 0 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--sec);
+  text-align: center;
 }

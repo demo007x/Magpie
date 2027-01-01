@@ -113,4 +113,27 @@ export const enFloating: Record<keyof typeof zhFloating, string> = {
   "floating.weekday.4": "Thu",
   "floating.weekday.5": "Fri",
   "floating.weekday.6": "Sat",
+
+  // Shelf window
+  "shelf.title": "Shelf",
+  "shelf.empty": "Select text, then hit “Shelf” to collect it here",
+  "shelf.copy": "Copy",
+  "shelf.remove": "Remove",
+  "shelf.ariaClear": "Clear shelf",
+  "shelf.ariaCollapse": "Collapse",
+  "shelf.ariaExpand": "Expand shelf",
+  "shelf.ariaClose": "Close",
+  "shelf.resizeTitle": "Drag to resize",
+  // Shelf action row
+  "shelf.copyAll": "Copy",
+  "shelf.saveObsidian": "Obsidian",
+  "shelf.saveAnki": "Anki",
+  "shelf.copiedAll": "Copied",
+  "shelf.noModel": "No model service configured",
+  "shelf.tooLong": "Too much content — process it in batches",
+  // Capsule "Shelf" action feedback (global toast: the capsule dismisses right away)
+  "shelf.added": "Added to shelf ({count} items)",
+  "shelf.addedDuplicate": "Already on the shelf",
+  "shelf.addedDropped": "Shelf is full — the oldest item was removed",
+  "shelf.addFailed": "Failed to add to the shelf",
 };

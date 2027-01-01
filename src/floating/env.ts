@@ -16,6 +16,8 @@ export const WIN_LABEL = (() => {
 
 export const IS_OCR = WIN_LABEL === "ocr";
 export const IS_PIN = WIN_LABEL.startsWith("pin-");
+// 暂存架窗口（内容中转面板）：常驻、可折叠，渲染端见 ShelfView.tsx
+export const IS_SHELF = WIN_LABEL === "shelf";
 
 // 平台分叉（与 main.tsx 的 html.win 根类同一判据）：Windows 走方案甲「一卡一窗」
 // 分离卡——二级浮层渲染在独立窗口（floating-panel / floating-menu，窗口即卡片，

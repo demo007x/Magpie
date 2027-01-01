@@ -1,12 +1,18 @@
 // 提示词页：内置 AI 动作（含智能提取）的 system 提示词编辑。
 // 编辑框始终是「当前生效内容」，内容与默认一致时不落覆盖项——恢复默认因此是删 key，
 // 而不是回写一份当时的默认文本（所见即所发）。
+//
+// 暂存架批处理三件的提示词不在本页：它们跟着功能走，编辑入口在
+// 「设置 › 暂存架 › 动作行」的各自动作上（同一套覆盖机制，都存 settings.actionPrompts）。
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { AI_ACTION_IDS, defaultPrompt, effectivePrompt, type AiActionId } from "../../shared/actions";
+import { defaultPrompt, effectivePrompt, type AiActionId } from "../../shared/actions";
 import { actionLabel } from "./labels";
 import type { PageProps } from "./types";
 import { t, useLocale } from "../../shared/i18n";
+
+/** 本页只管内置四件；暂存架批处理三件见暂存架页 */
+const PROMPT_IDS: AiActionId[] = ["translate", "explain", "summarize", "extract"];
 
 // settings 由 App 的载入守卫保证非空
 
@@ -33,68 +39,63 @@ export default function PromptsPage({ settings, patch, save, saved }: PageProps)
 
   return (
     <>
-            {/* 无页级标题：左栏导航已标明页面，说明行直接开场 */}
-            <p className="page-hint">
-              {t("prompts.hint")}
-            </p>
-            {AI_ACTION_IDS.map((id) => {
-              const custom = Boolean(settings.actionPrompts[id]?.trim());
-              const open = promptOpen === id;
-              return (
-                <div className="card" key={id}>
-                  <div
-                    className="prompt-head"
-                    onClick={() => setPromptOpen(open ? null : id)}
-                  >
-                    <div className="row-title">
-                      {actionLabel(id)}
-                      <span className="tag ai">AI</span>
-                      <span className="action-desc">
-                        {custom ? t("prompts.customized") : t("prompts.usingDefault")}
-                      </span>
-                    </div>
-                    {/* 不持 onClick：点把手冒泡到卡片头统一切换，避免双重 toggle */}
-                    <button
-                      className={`svc-chev ${open ? "open" : ""}`}
-                      title={open ? t("common.collapse") : t("common.expandEdit")}
-                    >
-                      <ChevronDown size={13} strokeWidth={2} />
-                    </button>
-                  </div>
-                  <div className={`svc-body ${open ? "open" : ""}`}>
-                    <div>
-                      <textarea
-                        className="prompt-input"
-                        spellCheck={false}
-                        value={effectivePrompt(id, settings.actionPrompts)}
-                        onChange={(e) => setPrompt(id, e.target.value)}
-                      />
-                      <div className="prompt-foot">
-                        {/* 内置默认不常驻展示，但必须按需可查：翻译的【译文】/【要点】
-                            是结果窗解析依据，看不到原版用户改坏格式还查不出原因 */}
-                        <details className="prompt-src">
-                          <summary>{t("prompts.viewDefault")}</summary>
-                          <pre className="prompt-default">{defaultPrompt(id)}</pre>
-                        </details>
-                        <button
-                          className="btn sm"
-                          disabled={!custom}
-                          title={t("prompts.resetTitle")}
-                          onClick={() => resetPrompt(id)}
-                        >
-                          {t("common.resetDefault")}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-            <div className="save-bar">
-              <button className="btn primary" onClick={save}>
-                {saved ? t("common.saved") : t("common.saveChanges")}
+      {/* 无页级标题：左栏导航已标明页面，说明行直接开场 */}
+      <p className="page-hint">{t("prompts.hint")}</p>
+      {PROMPT_IDS.map((id) => {
+        const custom = Boolean(settings.actionPrompts[id]?.trim());
+        const open = promptOpen === id;
+        return (
+          <div className="card" key={id}>
+            <div className="prompt-head" onClick={() => setPromptOpen(open ? null : id)}>
+              <div className="row-title">
+                {actionLabel(id)}
+                <span className="tag ai">AI</span>
+                <span className="action-desc">
+                  {custom ? t("prompts.customized") : t("prompts.usingDefault")}
+                </span>
+              </div>
+              {/* 不持 onClick：点把手冒泡到卡片头统一切换，避免双重 toggle */}
+              <button
+                className={`svc-chev ${open ? "open" : ""}`}
+                title={open ? t("common.collapse") : t("common.expandEdit")}
+              >
+                <ChevronDown size={13} strokeWidth={2} />
               </button>
             </div>
+            <div className={`svc-body ${open ? "open" : ""}`}>
+              <div>
+                <textarea
+                  className="prompt-input"
+                  spellCheck={false}
+                  value={effectivePrompt(id, settings.actionPrompts)}
+                  onChange={(e) => setPrompt(id, e.target.value)}
+                />
+                <div className="prompt-foot">
+                  {/* 内置默认不常驻展示，但必须按需可查：翻译的【译文】/【要点】
+                      是结果窗解析依据，看不到原版用户改坏格式还查不出原因 */}
+                  <details className="prompt-src">
+                    <summary>{t("prompts.viewDefault")}</summary>
+                    <pre className="prompt-default">{defaultPrompt(id)}</pre>
+                  </details>
+                  <button
+                    className="btn sm"
+                    disabled={!custom}
+                    title={t("prompts.resetTitle")}
+                    onClick={() => resetPrompt(id)}
+                  >
+                    {t("common.resetDefault")}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      <div className="save-bar">
+        <button className="btn primary" onClick={save}>
+          {saved ? t("common.saved") : t("common.saveChanges")}
+        </button>
+      </div>
     </>
   );
 }

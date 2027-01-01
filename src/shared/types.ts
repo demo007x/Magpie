@@ -41,6 +41,8 @@ export interface ActionFlags {
   anki: boolean;
   /** 本地动作：本机词库可用时出现「词典」离线查词（不联网、不用 AI） */
   dict: boolean;
+  /** 胶囊动作：把选中的内容放进内容暂存架（内存中转，不落盘） */
+  shelf: boolean;
 }
 
 export interface SearchEngine {
@@ -169,6 +171,8 @@ export interface Settings {
   actionOrder: string[];
   /** 用户自定义 AI 动作（与 actionOrder 混排，上限 10 个） */
   customActions: CustomAction[];
+  /** 暂存架专属自定义 AI 动作（与胶囊池分池：批处理语义不同；上限 10 个） */
+  shelfCustomActions: CustomAction[];
   /** 浮动胶囊固定显示的动作数（超出收进「⌄N」面板；默认 4） */
   capsuleShowCount: number;
   /** 搜索引擎列表（浮动条「搜索」使用；defaultSearch 为单击直达的引擎） */
@@ -192,6 +196,8 @@ export interface Settings {
   ocrSummarizeShortcut: string;
   /** 访达选图取字全局快捷键（选图片文件→识别；空串 = 禁用） */
   fileOcrShortcut: string;
+  /** 暂存架全局快捷键（显示 / 隐藏内容暂存架；空串 = 禁用） */
+  shelfShortcut: string;
   appBlacklist: string[];
   /** 兼容取词允许清单（仅 Windows）：逐应用授权「读不到选区时借用一次复制」。
    *  空 = 拾趣绝不代按任何键。条目与 appBlacklist 同一套标识（exe 文件名） */
@@ -217,6 +223,14 @@ export interface Settings {
   tts: TtsConfig;
   /** 离线词典：本机词库文件位置（空 = 自动探测） */
   dict: DictConfig;
+  /** 暂存架动作行的显示开关（key = 动作 id；缺省 = 显示） */
+  shelfActions: Record<string, boolean>;
+  /** 暂存架动作行顺序（未列出的按默认顺序追加末尾） */
+  shelfActionOrder: string[];
+  /** 暂存架容量（条）：超出按 FIFO 移除最早的一条；默认 30，范围 5–200 */
+  shelfCapacity: number;
+  /** 架窗宽度（逻辑 px）：用户拖左缘调宽、记忆落盘；默认 400，范围 400–560 */
+  shelfWidth: number;
 }
 
 /** 多模态消息的内容分片：文本或图片（base64 data URL）。chat 形态原样透传，

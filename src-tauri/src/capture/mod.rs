@@ -276,6 +276,7 @@ pub fn spawn_worker(app: AppHandle, rx: Receiver<CaptureEvent>) {
                     let in_ocr = floating::ocr_rect_contains(&app, x, y, 8.0);
                     if floating::rect_contains(&app, x, y, 4.0)
                         || in_ocr
+                        || crate::shelf::shelf_rect_contains(&app, x, y, 8.0)
                         || floating::snip::mask_rect_contains(&app, x, y, 4.0)
                     {
                         continue;

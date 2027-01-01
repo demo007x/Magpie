@@ -47,6 +47,18 @@ export const enShared: Record<keyof typeof zhShared, string> = {
   "actionDesc.obsidian": "Append the selection to your Obsidian daily note",
   "actionDesc.anki": "Clip into your Anki deck, with the explanation on the back",
   "actionDesc.dict": "Looks words up in a dictionary on your computer, no network needed",
+  "action.shelf": "Shelf",
+  "actionDesc.shelf": "Puts the selection on the shelf; collect a batch, then process or send it as a whole",
+  // Shelf batch actions (only shown in the shelf's action row; used as headings when saving to Obsidian)
+  "action.shelfSummarize": "Summarize",
+  "action.shelfCompare": "Compare",
+  "action.shelfTable": "Table",
+  "actionDesc.shelfSummarize": "Distills everything on the shelf into key points as a whole",
+  "actionDesc.shelfCompare": "Finds what these items share and where they differ",
+  "actionDesc.shelfTable": "Turns these items into a Markdown table",
+  "actionDesc.shelfCopy": "Copies the whole batch as plain text, items separated by a blank line",
+  "actionDesc.shelfObsidian": "Sends the whole batch to Obsidian as one excerpt",
+  "actionDesc.shelfAnki": "Sends the whole batch to Anki as one card",
 
   // 翻译服务注册表
   "tsvc.ai.label": "AI Translate",

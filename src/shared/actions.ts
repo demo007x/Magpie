@@ -22,11 +22,19 @@ export interface ActionDef {
 /** 动作显示名：内置动作按 id 走词典（随界面语言切换），自定义动作保持用户
     原文。所有展示 ActionDef.label 的地方都应经此函数，而非直读 label */
 export function actionLabel(def: ActionDef): string {
-  return def.id.startsWith(CUSTOM_ID_PREFIX) ? def.label : t(`action.${def.id}`);
+  return isCustomActionId(def.id) ? def.label : t(`action.${def.id}`);
 }
 
-/** 自定义动作 id 前缀：与内置 id 隔离，actionOrder 里两种 id 混排 */
+/** 自定义动作 id 前缀（胶囊池）：与内置 id 隔离，actionOrder 里两种 id 混排 */
 export const CUSTOM_ID_PREFIX = "c:";
+
+/** 暂存架自定义动作 id 前缀：与胶囊池（c:）分池——批处理与单条的提示词语义不同，
+    两池 id 也不撞号（byId 解析不会串台） */
+export const SHELF_CUSTOM_ID_PREFIX = "s:";
+
+/** 用户自造动作（胶囊池 c: / 暂存架池 s:）：显示名用用户原文，不走词典 */
+export const isCustomActionId = (id: string) =>
+  id.startsWith(CUSTOM_ID_PREFIX) || id.startsWith(SHELF_CUSTOM_ID_PREFIX);
 
 /** 注册表合并视图：内置在前、自定义在后（各自再按 actionOrder 排）。
     传入前请自行过滤 enabled——这里只管形状，不管开关语义 */
@@ -43,7 +51,16 @@ export function actionRegistry(custom: CustomAction[] = []): ActionDef[] {
   ];
 }
 
-export type AiActionId = "translate" | "explain" | "summarize" | "extract";
+/** 内置 AI 动作 id（含暂存架批处理三件——它们的提示词与内置四件同一机制：
+ *  DEFAULT_PROMPTS 提供随语言的默认，settings.actionPrompts 存用户覆盖） */
+export type AiActionId =
+  | "translate"
+  | "explain"
+  | "summarize"
+  | "extract"
+  | "shelfSummarize"
+  | "shelfCompare"
+  | "shelfTable";
 
 // 内置默认提示词（系统内置，用户只读参考；自定义值存 settings.actionPrompts，恢复默认 = 删除覆盖项）。
 // 每条自包含——最终发送的 system 就是这一整段，不存在拼接出去的隐藏指令，
@@ -108,6 +125,46 @@ export const DEFAULT_PROMPTS_ZH: Record<AiActionId, string> = {
 
 输出格式（键固定）：
 {"events":[{"title":"...","start":"YYYY-MM-DD 或 YYYY-MM-DDTHH:mm","end":"可选，格式同 start"}],"places":[],"urls":[],"emails":[],"tels":[],"codes":[]}`,
+
+  // 暂存架批处理三件：整批内容以【序号】分段，其后的「（来源：…）」行只是出处信息
+  shelfSummarize: `你是摘要助手。用户陆续收集了若干段文字（可能来自不同应用或网页，彼此相关或无关）。
+把它们作为一个整体提炼要点，直接输出要点，不加前言、不加总结语。
+输出语言：{lang}。
+
+规则：
+- 每段以【序号】开头，其后的「（来源：…）」行只是出处信息，不计入正文
+- 按内容本身组织要点，不要按「第 1 段说了什么」逐段复述
+- 相互印证或相互矛盾的地方要点出来
+- 条数按整体信息量自适应：3-8 条，每条一行，30 字以内
+- 关键数字、结论、限定条件必须保留
+
+内容过于零散或彼此无关以致无法归纳时，直接说明，不要强行总结。`,
+
+  shelfCompare: `你是对比分析助手。用户收集了若干段文字（可能来自不同应用或网页）。
+找出它们之间的异同与关联，直接给结论，不复述原文。
+输出语言：{lang}。
+
+规则：
+- 每段以【序号】开头，其后的「（来源：…）」行只是出处信息
+- 先给一句总体判断（这些内容是什么关系：互补 / 重复 / 冲突 / 递进）
+- 再分「共同点」「差异」「关联」三节输出，每节最多 4 条，没有内容的小节省略
+- 引用具体内容时带上序号（如「【2】」），便于用户回到原文核对
+- 不要编造原文没有的信息
+
+内容彼此无关时，直接说明它们之间没有可比性，并简述各自讲了什么。`,
+
+  shelfTable: `你是信息整理助手。用户收集了若干段文字（可能来自不同应用或网页）。
+把它们整理成一张 Markdown 表格，直接输出表格本身，不加前言与结语。
+输出语言：{lang}。
+
+规则：
+- 每段以【序号】开头，其后的「（来源：…）」行只是出处信息
+- 表头按内容语义确定（如「主题 / 要点 / 来源」），列数不超过 4
+- 每段一行；内容过长时压缩为一句话，保留关键数字与结论
+- 单元格里的竖线与换行要转义或改写，避免破表
+- 无法归入同一张表时，说明原因并给出最接近的分组方式
+
+除表格外不输出任何内容。`,
 };
 
 export const DEFAULT_PROMPTS_EN: Record<AiActionId, string> = {
@@ -167,6 +224,46 @@ Extraction rules:
 
 Output format (keys fixed):
 {"events":[{"title":"...","start":"YYYY-MM-DD or YYYY-MM-DDTHH:mm","end":"optional, same format as start"}],"places":[],"urls":[],"emails":[],"tels":[],"codes":[]}`,
+
+  // Shelf batch actions: each piece starts with 【number】; the "（来源：…）" line after it is provenance only
+  shelfSummarize: `You are a summarization assistant. The user collected several pieces of text over time (possibly from different apps or pages, related or not).
+Distill them into key points as a whole; output only the points, no preamble, no closing summary.
+Output language: {lang}.
+
+Rules:
+- Each piece starts with 【number】; the "（来源：…）" line after it is provenance only, not content
+- Organize points by content, not by "piece 1 says…"
+- Call out where pieces confirm or contradict each other
+- 3-8 points depending on overall volume, one per line, within 30 words
+- Keep key numbers, conclusions and qualifiers
+
+If the content is too fragmented or unrelated to summarize, say so instead of forcing one.`,
+
+  shelfCompare: `You are a comparison assistant. The user collected several pieces of text (possibly from different apps or pages).
+Find what they share and where they differ; give conclusions directly, do not restate the source.
+Output language: {lang}.
+
+Rules:
+- Each piece starts with 【number】; the "（来源：…）" line after it is provenance only
+- Open with one sentence on the overall relationship (complementary / duplicative / conflicting / progressive)
+- Then output three sections: "In common", "Differences", "Connections" — at most 4 points each; omit empty sections
+- Cite pieces by number (e.g. 【2】) so the user can check against the source
+- Never invent information the source does not contain
+
+If the pieces are unrelated, say they are not comparable and briefly state what each one says.`,
+
+  shelfTable: `You are an information organizer. The user collected several pieces of text (possibly from different apps or pages).
+Turn them into one Markdown table; output the table itself, no preamble and no closing.
+Output language: {lang}.
+
+Rules:
+- Each piece starts with 【number】; the "（来源：…）" line after it is provenance only
+- Choose headers from the content (e.g. "Topic / Key point / Source"); at most 4 columns
+- One row per piece; compress long content into one sentence, keeping key numbers and conclusions
+- Escape or rewrite pipes and line breaks inside cells so the table does not break
+- If they cannot fit one table, explain why and give the closest grouping
+
+Output nothing but the table.`,
 };
 
 export const AI_ACTION_IDS = Object.keys(DEFAULT_PROMPTS_ZH) as AiActionId[];
@@ -292,6 +389,12 @@ export const ACTIONS: ActionDef[] = [
     label: "Anki",
     kind: "local",
   },
+  {
+    // 把选中的内容放进内容暂存架（内存中转，不落盘）；显隐另受设置页总开关约束
+    id: "shelf",
+    label: "暂存",
+    kind: "local",
+  },
 ];
 
 export function actionById(id: string): ActionDef | undefined {
@@ -314,3 +417,37 @@ export const allActionIds = (s: Settings) =>
     path 的显隐还多一道平台闸（仅 Windows 有 Shell 位置能力，见 CapturePage） */
 export const CONTEXT_ACTION_IDS = new Set(["link", "email", "tel", "code", "date", "addr", "path"]);
 export const isContextAction = (id: string) => CONTEXT_ACTION_IDS.has(id);
+
+/** 暂存架批处理动作：只在架窗底部动作行出现（不进胶囊、不进结果窗动作行、
+    不进设置页动作列表），由架窗经 push_selection_result 导流到结果窗执行。
+    提示词与内置动作同一机制：默认取 DEFAULT_PROMPTS（随界面语言），用户覆盖存
+    settings.actionPrompts（设置 › 暂存架 › 提示词）。
+    显示名统一走词典 action.shelf*（架窗按钮、结果窗标题、设置页三处同名）——
+    此处的 label 只是中文源文案，不展示，改名要同时改词典。 */
+export const SHELF_ACTION_IDS = ["shelfSummarize", "shelfCompare", "shelfTable"] as const;
+/** 暂存架动作 = 内置三件 + 暂存架自定义（s: 前缀）。两者都只在架窗底部出现：
+    胶囊与结果窗动作行按此排除，它们只从架窗导流执行 */
+export const isShelfAction = (id: string) =>
+  (SHELF_ACTION_IDS as readonly string[]).includes(id) ||
+  id.startsWith(SHELF_CUSTOM_ID_PREFIX);
+
+export const SHELF_ACTIONS: ActionDef[] = [
+  { id: "shelfSummarize", label: "汇总", kind: "ai" },
+  { id: "shelfCompare", label: "对比", kind: "ai" },
+  { id: "shelfTable", label: "成表", kind: "ai" },
+];
+
+/** 暂存架自定义动作 → 注册表条目：只取「启用且写了提示词」的（空提示词不可执行）。
+    icon 透传用户选的图标——架窗底部按钮与胶囊、结果窗同款「图标 + 文字」，
+    不再丢弃（早期架窗是纯文字按钮，图标只在胶囊里用） */
+export function shelfCustomDefs(customs: CustomAction[] = []): ActionDef[] {
+  return customs
+    .filter((c) => c.enabled && c.prompt.trim() !== "")
+    .map((c) => ({
+      id: c.id,
+      label: c.name,
+      kind: "ai" as const,
+      prompt: c.prompt,
+      icon: c.icon,
+    }));
+}

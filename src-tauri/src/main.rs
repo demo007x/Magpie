@@ -14,6 +14,7 @@ mod pageurl;
 mod paths;
 mod pin;
 mod settings;
+mod shelf;
 mod speech;
 mod toast;
 mod translate;
@@ -131,22 +132,25 @@ fn build_tray_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     ])
 }
 
-/// 识图类快捷键槽位表：(settings 字段, 触发后的流程)。
+/// 全局快捷键槽位表：(settings 字段, 触发后的流程)。
 /// Panel = 截图→只弹结果面板；Auto(id) = 截图→识别→面板自动执行该动作
 /// （service 传 None，由前端按各动作既有的默认服务逻辑选择）；
-/// FilePick = 选图片文件→识别→结果面板（无截图步骤，访达选图取字）
+/// FilePick = 选图片文件→识别→结果面板（无截图步骤，访达选图取字）；
+/// Shelf = 显示 / 隐藏内容暂存架（与识图无关，同表共用注册与分发）
 #[derive(Clone, Copy)]
 pub enum OcrSlot {
     Panel,
     Auto(&'static str),
     FilePick,
+    Shelf,
 }
-const OCR_SHORTCUT_SLOTS: [(&str, OcrSlot); 5] = [
+const OCR_SHORTCUT_SLOTS: [(&str, OcrSlot); 6] = [
     ("ocr_shortcut", OcrSlot::Panel),
     ("ocr_translate_shortcut", OcrSlot::Auto("translate")),
     ("ocr_explain_shortcut", OcrSlot::Auto("explain")),
     ("ocr_summarize_shortcut", OcrSlot::Auto("summarize")),
     ("file_ocr_shortcut", OcrSlot::FilePick),
+    ("shelf_shortcut", OcrSlot::Shelf),
 ];
 
 /// 各槽位当前注册的全局快捷键（流程见 OcrSlot）；handler 据此比对触发
@@ -301,6 +305,7 @@ pub fn apply_ocr_shortcuts(app: &tauri::AppHandle) {
             "ocr_translate_shortcut" => s.ocr_translate_shortcut.clone(),
             "ocr_explain_shortcut" => s.ocr_explain_shortcut.clone(),
             "file_ocr_shortcut" => s.file_ocr_shortcut.clone(),
+            "shelf_shortcut" => s.shelf_shortcut.clone(),
             _ => s.ocr_summarize_shortcut.clone(),
         }
         .trim()
@@ -519,6 +524,7 @@ fn main() {
                                 OcrSlot::FilePick => start_file_ocr_flow(app.clone()),
                                 OcrSlot::Panel => start_ocr_flow(app.clone(), None),
                                 OcrSlot::Auto(a) => start_ocr_flow(app.clone(), Some(a)),
+                                OcrSlot::Shelf => crate::shelf::toggle_shelf_window(app),
                             }
                         }
                     }
@@ -532,6 +538,8 @@ fn main() {
         .setup(|app| {
             let handle = app.handle().clone();
             settings::init(&handle);
+            // 暂存架落盘内容载入（依赖 settings::init 提供的配置目录路径）
+            shelf::init(&handle);
             // 界面语言现行值初始化（托盘等 Rust 侧文案取词用；切换经 set_ui_locale 更新）
             i18n::set_active(i18n::effective_from_pref(&settings::current(&handle).ui_locale));
             // 网页唤起（deep link）：magpie://feedback → 打开主窗口的
@@ -618,6 +626,9 @@ fn main() {
                     start_file_ocr_flow(dbg_handle);
                 });
             }
+            // dev 布局验证：MAGPIE_DEBUG_SHELF=1 启动后塞示例条目并显示暂存架
+            #[cfg(debug_assertions)]
+            shelf::debug_seed(&handle);
 
             // 按用户配置决定是否在 Dock 显示图标（默认关：纯菜单栏常驻）
             #[cfg(target_os = "macos")]
@@ -642,7 +653,7 @@ fn main() {
             // Windows 一并去掉带阴影窗口自带的 1px 系统强调色边框（Win11，
             // DWMWA_BORDER_COLOR = NONE，见 floating.rs）。弹层标签在 macOS 不存在，
             // get_webview_window 返回 None 自动跳过
-            for label in ["floating", "ocr", "toast", "floating-panel", "floating-menu"] {
+            for label in ["floating", "ocr", "toast", "floating-panel", "floating-menu", "shelf"] {
                 if let Some(w) = app.get_webview_window(label) {
                     // floating = 8：与 CSS 卡片圆角、vibrancy 材质 radius 三者对齐——
                     // 原生遮罩 12 > 卡片 8 时，角部 8→12 环带露出材质深色（角部黑块）
@@ -665,16 +676,20 @@ fn main() {
             // 划词弹出浮动条不抢焦点，目标应用保持选区高亮。点击/滚轮不受
             // 影响；排除 snap（遮罩要收 Esc 键盘）与 pin（Esc 关闭需键盘）
             #[cfg(target_os = "windows")]
-            for label in ["floating", "floating-panel", "floating-menu", "ocr", "toast"] {
+            for label in ["floating", "floating-panel", "floating-menu", "ocr", "toast", "shelf"] {
                 if let Some(w) = app.get_webview_window(label) {
                     let _ = w.set_shadow(false);
-                    let _ = w.set_focusable(false);
+                    // 暂存架需要键盘（Esc / ⌫ / ⌘A / ⌘C）保持可聚焦；
+                    // 其余常驻窗永不抢焦点（WS_EX_NOACTIVATE）
+                    if label != "shelf" {
+                        let _ = w.set_focusable(false);
+                    }
                 }
             }
 
             // 非激活窗口的 hover：悬浮条/结果窗不抢焦点（非 key），默认收不到
             // mouseMoved 事件——不开启则 CSS :hover 在首次点击前不生效
-            for label in ["floating", "ocr", "floating-panel", "floating-menu"] {
+            for label in ["floating", "ocr", "floating-panel", "floating-menu", "shelf"] {
                 if let Some(w) = app.get_webview_window(label) {
                     floating::apply_hover_tracking(&w);
                 }
@@ -879,6 +894,20 @@ fn main() {
             app_picker::pick_vault_dir,
             app_picker::pick_dict_file,
             app_picker::pick_zh_dict_file,
+            shelf::shelf_add,
+            shelf::shelf_list,
+            shelf::shelf_remove,
+            shelf::shelf_clear,
+            shelf::shelf_reorder,
+            shelf::shelf_show,
+            shelf::shelf_hide,
+            shelf::shelf_window_pos,
+            shelf::move_shelf,
+            shelf::shelf_set_size,
+            shelf::shelf_set_width,
+            shelf::shelf_get_collapsed,
+            shelf::shelf_set_collapsed,
+            shelf::shelf_store_ok,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

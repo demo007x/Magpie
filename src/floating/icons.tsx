@@ -6,7 +6,9 @@ import {
   CalendarDays,
   Check,
   ClipboardCheck,
+  Combine,
   Copy,
+  Diff,
   ExternalLink,
   Layers,
   Languages,
@@ -20,6 +22,7 @@ import {
   ScanText,
   Search,
   Sparkles,
+  Table,
   Volume2,
   X,
 } from "lucide-react";
@@ -45,6 +48,11 @@ export const ICONS: Record<string, ReactNode> = {
   ocr: <ScanText size={14} strokeWidth={1.75} />,
   qr: <QrCode size={14} strokeWidth={1.75} />,
   __extract: <ScanSearch size={14} strokeWidth={1.75} />,
+  // 暂存架批处理三件：与胶囊内置（Languages / Lightbulb / AlignLeft / Search /
+  // BookOpen）刻意不撞图标——同一窗口里两套动作语义不同，图标撞车会误读为同一个动作
+  shelfSummarize: <Combine size={14} strokeWidth={1.75} />,
+  shelfCompare: <Diff size={14} strokeWidth={1.75} />,
+  shelfTable: <Table size={14} strokeWidth={1.75} />,
   // 自定义动作共用一枚图标：用户自己起的名字已经是辨识度，不做图标选择器
   __custom: <Sparkles size={14} strokeWidth={1.75} />,
 };

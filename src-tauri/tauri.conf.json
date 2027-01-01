@@ -69,6 +69,22 @@
         "shadow": false,
         "focus": false,
         "create": false
+      },
+      {
+        "label": "shelf",
+        "url": "floating.html",
+        "width": 336,
+        "height": 60,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": true,
+        "focus": false,
+        "acceptFirstMouse": true,
+        "create": false
       }
     ],
     "security": {
