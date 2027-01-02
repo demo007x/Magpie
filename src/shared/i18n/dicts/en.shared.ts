@@ -147,4 +147,6 @@ export const enShared: Record<keyof typeof zhShared, string> = {
   "ppreset.xai.hint": "Model names in the xAI docs",
   "ppreset.openrouter.label": "OpenRouter",
   "ppreset.openrouter.hint": "Use a slug (vendor/model); look it up on the OpenRouter site",
+  "ppreset.aiapi-network.label": "AI API (aiapi.network)",
+  "ppreset.aiapi-network.hint": "Model names at aiapi.network/models",
 };

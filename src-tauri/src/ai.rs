@@ -113,6 +113,10 @@ fn thinking_patch(base_url: &str, model: &str, on: bool) -> Option<Value> {
         // OpenRouter 聚合层：reasoning.effort 归一化参数，不支持的模型自动忽略
         return on.then(|| json!({ "reasoning": { "effort": "low" } }));
     }
+    if host.contains("api.aiapi.network") {
+        // AI API 聚合多家模型：开 = low 档轻思考；关 = 不发参（各模型对关闭档支持不一）
+        return on.then(|| json!({ "reasoning_effort": "low" }));
+    }
     None
 }
 
@@ -460,6 +464,10 @@ mod tests {
         let on = thinking_patch("https://openrouter.ai/api/v1", "any-model", true).unwrap();
         assert_eq!(on.pointer("/reasoning/effort").unwrap(), "low");
         assert!(thinking_patch("https://openrouter.ai/api/v1", "any-model", false).is_none());
+        // AI API：开启注入 low；关闭不发参
+        let on = thinking_patch("https://api.aiapi.network/v1", "any-model", true).unwrap();
+        assert_eq!(on.get("reasoning_effort"), Some(&serde_json::json!("low")));
+        assert!(thinking_patch("https://api.aiapi.network/v1", "any-model", false).is_none());
         // 小米 MiMo：thinking{type}（默认 enabled），无强度参数
         let on_mimo = thinking_patch("https://api.xiaomimimo.com/v1", "mimo-v2.6-flash", true).unwrap();
         assert_eq!(on_mimo.pointer("/thinking/type").unwrap(), "enabled");
