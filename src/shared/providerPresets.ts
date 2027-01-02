@@ -99,6 +99,12 @@ export const PRESET_PROVIDERS: ProviderPreset[] = [
     ],
     hint: "ppreset.openrouter.hint",
   },
+  {
+    id: "aiapi-network",
+    label: "ppreset.aiapi-network.label",
+    forms: [C("https://api.aiapi.network/v1")],
+    hint: "ppreset.aiapi-network.hint",
+  },
 ];
 
 /** 按服务地址反查预设与所在形态项（切形态换地址后仍能命中同一预设） */

@@ -148,4 +148,6 @@ export const zhShared = {
   "ppreset.xai.hint": "模型名见 xAI 文档",
   "ppreset.openrouter.label": "OpenRouter",
   "ppreset.openrouter.hint": "填 slug（厂商/模型 形式），OpenRouter 官网查询",
+  "ppreset.aiapi-network.label": "AI API (aiapi.network)",
+  "ppreset.aiapi-network.hint": "模型名见 aiapi.network/models",
 };

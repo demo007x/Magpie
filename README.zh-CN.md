@@ -92,7 +92,7 @@
 - **授权独立页（macOS）** — 辅助功能 / 输入监控 / 屏幕录制 / 取词健康自检集中一处，未授权时一键引导开启；Windows 版无需授权系统权限
 - **十种翻译通道** — AI 翻译（大模型）+ 九家机翻引擎：谷歌 / 微软 / DeepL / 百度 / 有道 / 腾讯 / 阿里 / 火山 / 彩云小译；单击直达默认服务，展开列表即点即换，服务随时增删启停、顺序可调
 - **自定义搜索引擎** — 内置百度 AI / 百度 / Google AI / Google / 必应 / GitHub，支持任意 `{q}` 模板引擎
-- **BYOK 模型服务** — 自带 API Key；预设 DeepSeek / 火山引擎（豆包）/ 智谱 / Kimi / 通义千问 / 小米 MiMo / 硅基流动 / OpenAI / xAI / OpenRouter 一键带出配置，也兼容任意 OpenAI 协议端点，支持 Chat Completions 与 OpenAI Responses 双形态；翻译 / 解释 / 总结的提示词可自定义
+- **BYOK 模型服务** — 自带 API Key；预设 DeepSeek / 火山引擎（豆包）/ 智谱 / Kimi / 通义千问 / 小米 MiMo / 硅基流动 / OpenAI / xAI / OpenRouter / AI API (aiapi.network) 一键带出配置，也兼容任意 OpenAI 协议端点，支持 Chat Completions 与 OpenAI Responses 双形态；翻译 / 解释 / 总结的提示词可自定义
 - **托盘常驻** — 菜单栏（macOS）/ 系统托盘（Windows）常驻，关闭主窗口仅隐藏，捕获继续工作；GitHub 更新检测提示
 - **禁用应用** — 终端、密码管理器等敏感应用内划词不触发，系统应用也能可靠屏蔽
 - **兼容模式（macOS）** — 微信、Office 等特殊应用中同样可以划词，且不影响剪贴板原有内容
